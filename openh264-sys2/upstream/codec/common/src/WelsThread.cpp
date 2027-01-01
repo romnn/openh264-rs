@@ -62,13 +62,16 @@ void CWelsThread::Thread() {
   while (true) {
     WelsEventWait (&m_hEvent,&m_hMutex,m_iConVar);
 
+    // Before the end flag is read: Kill() sets that and signals once, and setting m_iConVar
+    // afterwards would take back a signal that came in between.
+    WelsMutexLock (&m_hMutex);
+    m_iConVar = 1;
+    WelsMutexUnlock (&m_hMutex);
+
     if (GetEndFlag()) {
       break;
     }
 
-    WelsMutexLock (&m_hMutex);
-    m_iConVar = 1;
-    WelsMutexUnlock (&m_hMutex);
     ExecuteTask();//in ExecuteTask there will be OnTaskStop which opens the potential new Signaling of next run, so the setting of m_iConVar = 1 should be before ExecuteTask()
   }
 
